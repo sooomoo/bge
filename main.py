@@ -75,6 +75,7 @@ class EmbedRequest(BaseModel):
     return_dense: Optional[bool] = True
     return_sparse: Optional[bool] = True
     return_colbert: Optional[bool] = True
+    is_query: Optional[bool] = False
 
 
 class EmbedResponse(BaseModel):
@@ -93,15 +94,36 @@ async def embed(request: EmbedRequest):
         raise HTTPException(status_code=400, detail="Text list is empty.")
 
     try:
-        start = time.time()
-        result = model.encode(
-            request.texts,
-            batch_size=request.batch_size,
-            max_length=request.max_length,
-            return_dense=request.return_dense,
-            return_sparse=request.return_sparse,
-            return_colbert_vecs=request.return_colbert,
-        )
+        start = time.time() 
+        result = None
+        #  场景    	                Query 编码	                     Document 编码
+        # 构建向量数据库（存文档）	    —	                         encode(documents)
+        # 用户搜索（输入 query）    encode_queries([query])	             —
+        # 问答系统（问题 → 文档）	encode_queries(questions)	     encode(passages)
+        # 文本相似度（对称任务）	encode(texts)	                 encode(texts)
+
+        # 重要原则：
+        # 永远不要用 encode_queries 编码文档（会导致分布偏移）
+        # 永远不要用 encode 编码用户查询（会降低检索效果）
+        if request.is_query:
+            result = model.encode_queries(
+                request.texts,
+                batch_size=request.batch_size,
+                max_length=request.max_length,
+                return_dense=request.return_dense,
+                return_sparse=request.return_sparse,
+                return_colbert_vecs=request.return_colbert,
+            )
+        else:
+            result = model.encode(
+                request.texts,
+                batch_size=request.batch_size,
+                max_length=request.max_length,
+                return_dense=request.return_dense,
+                return_sparse=request.return_sparse,
+                return_colbert_vecs=request.return_colbert,
+            )
+
         elapsed = time.time() - start
 
         # 构造响应
