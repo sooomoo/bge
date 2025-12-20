@@ -76,7 +76,7 @@ class EmbedResponse(BaseModel):
     dense_vecs: Optional[List[List[float]]] = None
     lexical_weights: Optional[List[dict]] = None  # {token_id: weight}
     colbert_vecs: Optional[List[List[List[float]]]] = None
-    token_count: Optional[List[float]] = None
+    token_count: Optional[List[int]] = None
     processing_time_sec: float
 
 

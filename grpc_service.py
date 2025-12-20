@@ -18,13 +18,11 @@ class EmbeddingServiceServicer(embedding_service_pb2_grpc.EmbeddingServiceServic
             context.set_details("Text list is empty.")
             return embedding_service_pb2.EmbedResponse()
 
-        # request.texts = list(request.texts)
-        
         try:
             resp = ai.embed(request) 
             response = embedding_service_pb2.EmbedResponse()
             response.processing_time_sec = resp.processing_time_sec
-            response.token_count = resp.token_count
+            response.token_count.extend(resp.token_count)
             response.dense_vecs.append(resp.dense_vecs)
             response.lexical_weights.append(resp.lexical_weights)
             response.colbert_vecs.append(resp.colbert_vecs)
