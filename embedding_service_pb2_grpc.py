@@ -26,7 +26,7 @@ if _version_not_supported:
 
 
 class EmbeddingServiceStub(object):
-    """gRPC 服务定义
+    """定义服务
     """
 
     def __init__(self, channel):
@@ -43,7 +43,7 @@ class EmbeddingServiceStub(object):
 
 
 class EmbeddingServiceServicer(object):
-    """gRPC 服务定义
+    """定义服务
     """
 
     def Embed(self, request, context):
@@ -69,7 +69,7 @@ def add_EmbeddingServiceServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class EmbeddingService(object):
-    """gRPC 服务定义
+    """定义服务
     """
 
     @staticmethod

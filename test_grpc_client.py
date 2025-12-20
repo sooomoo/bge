@@ -10,8 +10,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def run():
-    # 创建 gRPC 通道
-    with grpc.insecure_channel('localhost:50051') as channel:
+    # 创建 gRPC 通道，增加元数据大小限制
+    options = [('grpc.max_metadata_size', 1024 * 1024)]  # 1MB
+    with grpc.insecure_channel('localhost:50051', options=options) as channel:
         # 创建客户端存根
         stub = embedding_service_pb2_grpc.EmbeddingServiceStub(channel)
         
