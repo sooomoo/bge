@@ -34,7 +34,7 @@ message EmbedResponse {
   repeated LexicalWeight lexical_weights = 2;
   repeated ColbertVector colbert_vecs = 3;
   float processing_time_sec = 4;
-  float token_count = 5;
+  repeated int32 token_count = 5;
 }
 
 // gRPC 服务定义

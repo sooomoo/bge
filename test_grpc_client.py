@@ -31,6 +31,8 @@ def run():
         
         # 打印响应结果
         logger.info(f"Processing time: {response.processing_time_sec} seconds")
+        logger.info(f"Token counts per text: {response.token_count}")
+        logger.info(f"Total token count: {sum(response.token_count)}")
         logger.info(f"Number of dense vectors: {len(response.dense_vecs)}")
         logger.info(f"Number of lexical weights: {len(response.lexical_weights)}")
         logger.info(f"Number of colbert vectors: {len(response.colbert_vecs)}")
