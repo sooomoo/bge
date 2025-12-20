@@ -10,6 +10,8 @@ from typing import List, Optional
 from FlagEmbedding import BGEM3FlagModel
 import time
 import numpy as np
+from transformers import AutoTokenizer
+
 
 # 忽略特定的 tokenizer 警告
 warnings.filterwarnings("ignore", message="You're using a XLMRobertaTokenizerFast tokenizer.*")
@@ -31,6 +33,9 @@ MODEL_NAME = "BAAI/bge-m3"
 local_model_path = r"D:\models\bge-m3"  # Windows 示例
 if not os.path.exists(local_model_path):
     raise RuntimeError(f"Local model path not found: {local_model_path}")
+
+
+tokenizer = AutoTokenizer.from_pretrained(local_model_path)
 
 # 数据库配置
 DATABASE_URL = "postgresql://postgres:abc12345@localhost:5432/dev"
@@ -92,6 +97,13 @@ class EmbedResponse(BaseModel):
 async def embed(request: EmbedRequest):
     if not request.texts:
         raise HTTPException(status_code=400, detail="Text list is empty.")
+
+    for i, text in enumerate(request.texts):
+        token_count = len(tokenizer.encode(text, add_special_tokens=True))
+        if token_count > 8192:
+            logger.warning(f"Text {i} has {token_count} tokens (>8192)! May be truncated.")
+        else:
+            logger.info(f"Text {i} has {token_count} tokens.")
 
     try:
         start = time.time() 
