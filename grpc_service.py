@@ -47,7 +47,7 @@ class EmbeddingServiceServicer(embedding_service_pb2_grpc.EmbeddingServiceServic
                 for weights_dict in resp.lexical_weights:
                     lex_weight = embedding_service_pb2.LexicalWeight()
                     for token_id, weight in weights_dict.items():
-                        lex_weight.weights[token_id] = weight
+                        lex_weight.weights[str(token_id)] = weight
                     response.lexical_weights.append(lex_weight)
             
             # 处理colbert_vecs
