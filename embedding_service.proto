@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package embedding_service;
+
+// 请求消息类型，与 FastAPI 的 EmbedRequest 对应
+message EmbedRequest {
+  repeated string texts = 1;
+  int32 batch_size = 2;
+  int32 max_length = 3;
+  bool return_dense = 4;
+  bool return_sparse = 5;
+  bool return_colbert = 6;
+  bool is_query = 7;
+}
+
+// 浮点向量类型
+message FloatVector {
+  repeated float values = 1;
+}
+
+// 稀疏向量的词法权重类型
+message LexicalWeight {
+  map<int32, float> weights = 1;
+}
+
+// ColBERT 向量类型
+message ColbertVector {
+  repeated FloatVector vectors = 1;
+}
+
+// 响应消息类型，与 FastAPI 的 EmbedResponse 对应
+message EmbedResponse {
+  repeated FloatVector dense_vecs = 1;
+  repeated LexicalWeight lexical_weights = 2;
+  repeated ColbertVector colbert_vecs = 3;
+  float processing_time_sec = 4;
+  float token_count = 5;
+}
+
+// gRPC 服务定义
+service EmbeddingService {
+  rpc Embed(EmbedRequest) returns (EmbedResponse);
+}
