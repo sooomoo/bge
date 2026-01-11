@@ -1,14 +1,15 @@
 
 # main.py
+from FlagEmbedding.inference.embedder.encoder_only.m3 import M3Embedder
+
+
 import logging
 import os
 import time
-from typing import List, Optional
 import warnings
 
-from FlagEmbedding import BGEM3FlagModel
-from FlagEmbedding import BGEM3FlagModel
-from fastapi import FastAPI, HTTPException
+from FlagEmbedding import BGEM3FlagModel 
+from fastapi import  HTTPException
 import numpy as np
 from pydantic import BaseModel
 import torch
@@ -27,7 +28,7 @@ logger.info("CUDA version: %s", torch.version.cuda)
 logger.info("GPU count: %d", torch.cuda.device_count())
 if torch.cuda.is_available():
     logger.info("Current GPU: %s", torch.cuda.get_device_name(0))
- 
+
 # ----------------------------
 # 配置
 # ----------------------------
@@ -41,42 +42,36 @@ tokenizer = AutoTokenizer.from_pretrained(local_model_path)
 
  # 根据是否有 GPU 自动选择设备
 device = "cuda" if torch.cuda.is_available() else "cpu"
-use_fp16 = True if device == "cuda" else False
-# ----------------------------
-# 加载模型（启动时一次性加载）
-# ----------------------------
-logger.info(f"Loading model '{local_model_path}' on device: {device}")
-model = BGEM3FlagModel(local_model_path, trust_remote_code=True, use_fp16=use_fp16, device=device)
-# # 如果支持，使用 Torch.compile 加速模型 (PyTorch 2.0+)
-# if hasattr(torch, 'compile') and device == "cuda":
-#     logger.info("Enabling Torch.compile optimization")
-#     try:
-#         # 编译模型以提高性能
-#         model.model = torch.compile(model.model, mode="max-autotune")
-#     except Exception as e:
-#         logger.warning(f"Torch.compile failed: {e}, continuing without compilation")
+use_fp16 = True if device == "cuda" else False 
 
-# 检查模型类型
-logger.info("Model type: %s", type(model).__name__)
+model: M3Embedder 
+def LoadModel( ) :
+    global model
+    logger.info(f"Loading model '{local_model_path}' on device: {device}")
+    model = BGEM3FlagModel(local_model_path, trust_remote_code=True, use_fp16=use_fp16, device=device)
+    
+    # 检查模型类型
+    logger.info("Model type: %s", type(model).__name__) 
+
 
 # ----------------------------
 # 请求/响应模型
 # ----------------------------
 class EmbedRequest(BaseModel):
-    texts: List[str]
-    batch_size: Optional[int] = 128
-    max_length: Optional[int] = 8192  # BGE-M3 最大支持 8192
-    return_dense: Optional[bool] = True
-    return_sparse: Optional[bool] = True
-    return_colbert: Optional[bool] = True
-    is_query: Optional[bool] = False
+    texts: list[str]
+    batch_size: int | None = 16
+    max_length: int | None = 8192  # BGE-M3 最大支持 8192
+    return_dense: bool | None = True
+    return_sparse: bool | None = True
+    return_colbert: bool | None = True
+    is_query: bool | None = False
 
 
 class EmbedResponse(BaseModel):
-    dense_vecs: Optional[List[List[float]]] = None
-    lexical_weights: Optional[List[dict]] = None  # {token_id: weight}
-    colbert_vecs: Optional[List[List[List[float]]]] = None
-    token_count: Optional[List[int]] = None
+    dense_vecs: list[list[float]] | None = None
+    lexical_weights: list[dict[str, float]] | None = None  # {token_id: weight}
+    colbert_vecs: list[list[list[float]]] | None = None
+    token_count: list[int] | None = None
     processing_time_sec: float
 
 
@@ -93,7 +88,7 @@ def embed(request: EmbedRequest):
     if not request or not request.texts:
         raise HTTPException(status_code=400, detail="Text list is empty.")
 
-    token_counts = list[int]()
+    token_counts: list[int] = []
     for i, text in enumerate(request.texts):
         token_count = len(tokenizer.encode(text, add_special_tokens=True))
         token_counts.append(token_count)
@@ -102,34 +97,34 @@ def embed(request: EmbedRequest):
         else:
             logger.info(f"Text {i} has {token_count} tokens.")
 
-    start = time.time() 
+    start = time.time()
     result = None
      #  场景    	                Query 编码	                     Document 编码
      # 构建向量数据库（存文档）	    —	                         encode(documents)
      # 用户搜索（输入 query）    encode_queries([query])	             —
      # 问答系统（问题 → 文档）	encode_queries(questions)	     encode(passages)
-     # 文本相似度（对称任务）	encode(texts)	                 encode(texts)  
+     # 文本相似度（对称任务）	encode(texts)	                 encode(texts)
      # 重要原则：
      # 永远不要用 encode_queries 编码文档（会导致分布偏移）
      # 永远不要用 encode 编码用户查询（会降低检索效果）
     if request.is_query:
         result = model.encode_queries(
             request.texts,
-            batch_size=request.batch_size if request.batch_size > 0 else 128,
-            max_length=request.max_length if request.max_length > 0 else 8192,
+            batch_size=request.batch_size if request.batch_size is not None and request.batch_size > 0 else 128,
+            max_length=request.max_length if request.max_length is not None and request.max_length > 0 else 8192,
             return_dense=request.return_dense,
             return_sparse=request.return_sparse,
-            return_colbert_vecs=request.return_colbert,
+            return_colbert_vecs=request.return_colbert
         )
     else:
         result = model.encode(
             request.texts,
-            batch_size=request.batch_size if request.batch_size > 0 else 128,
-            max_length=request.max_length if request.max_length > 0 else 8192,
+            batch_size=request.batch_size if request.batch_size is not None and request.batch_size > 0 else 128,
+            max_length=request.max_length if request.max_length is not None and request.max_length > 0 else 8192,
             return_dense=request.return_dense,
             return_sparse=request.return_sparse,
-            return_colbert_vecs=request.return_colbert,
-        )   
+            return_colbert_vecs=request.return_colbert
+        )
     elapsed = time.time() - start
     # 构造响应
     resp = EmbedResponse(
@@ -144,7 +139,7 @@ def embed(request: EmbedRequest):
             if vec.dtype == np.float16:
                 vec = vec.astype(np.float64)
             lst.append(vec.tolist())
-        resp.dense_vecs = lst 
+        resp.dense_vecs = lst
 
         # 处理稀疏向量
     if request.return_sparse:
@@ -155,10 +150,10 @@ def embed(request: EmbedRequest):
             ddd = dict()
             for k,v in dic.items():
                 if v.dtype == np.float16:
-                    v = v.astype(np.float64) 
+                    v = v.astype(np.float64)
                 ddd[k] = float(v)
             lst.append(ddd)
-        resp.lexical_weights = lst 
+        resp.lexical_weights = lst
 
         # 处理 colbert 向量
     if request.return_colbert:
@@ -167,6 +162,6 @@ def embed(request: EmbedRequest):
             if vec.dtype == np.float16:
                 vec = vec.astype(np.float64)
             lst.append(vec.tolist())
-        resp.colbert_vecs = lst 
- 
+        resp.colbert_vecs = lst
+
     return resp
